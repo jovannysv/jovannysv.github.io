@@ -106,7 +106,7 @@ const COMMANDS = {
     print("Skills", "hi"); SITE.resume.skills.forEach(l => print("  * " + l));
   }],
   skills:["My core skills", () => SITE.skills.forEach(s => print("  * " + s))],
-  technologies:["Tools and languages I use", () => SITE.technologies.forEach(s => print("  * " + s))],
+  technologies:["Tools I use", () => SITE.technologies.forEach(s => print("  * " + s))],
   projects:["Some of my projects", () => SITE.projects.forEach((p,i) => {
     print(`[${i+1}] ${p.name}`, "hi"); print("    " + p.desc); link("    ", p.url, p.url);
   })],
