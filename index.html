@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jovanny's Terminal</title>
+<style>
+:root{--bg:#0b0f0c;--fg:#33ff88;--dim:#1fa85a;--hi:#d6ffe6}
+:root[data-theme="blue"]{--bg:#0a2a6b;--fg:#eef4ff;--dim:#9dbcf5;--hi:#ffffff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--fg)}
+body{font:15px/1.5 ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace}
+#term{height:100vh;height:100dvh;overflow-y:auto;padding:20px;cursor:text;overflow-wrap:anywhere}
+pre{font:inherit;line-height:1.15;font-weight:700;font-size:clamp(6px,1.9vw,16px);margin-bottom:16px;overflow-x:auto;overflow-wrap:normal}
+.line{white-space:pre-wrap;min-height:1.5em}
+.hi{color:var(--hi);font-weight:700}.dim{color:var(--dim)}
+a{color:var(--hi)}
+button{font:inherit;background:none;border:0;color:var(--hi);cursor:pointer;text-decoration:underline}
+button:focus-visible,a:focus-visible{outline:2px solid var(--hi)}
+form{display:flex;gap:1ch}
+input{flex:1;min-width:0;font:inherit;font-size:16px;background:none;border:0;outline:0;color:var(--fg);caret-color:var(--fg)}
+</style>
+</head>
+<body>
+<main id="term">
+  <pre id="banner" role="img" aria-label="Jovanny">
+   __     ______     __   __   ______     __   __     __   __     __  __
+  /\ \   /\  __ \   /\ \ / /  /\  __ \   /\ "-.\ \   /\ "-.\ \   /\ \_\ \
+ _\_\ \  \ \ \/\ \  \ \ \'/   \ \  __ \  \ \ \-.  \  \ \ \-.  \  \ \____ \
+/\_____\  \ \_____\  \ \__|    \ \_\ \_\  \ \_\\"\_\  \ \_\\"\_\  \/\_____\
+\/_____/   \/_____/   \/_/      \/_/\/_/   \/_/ \/_/   \/_/ \/_/   \/_____/</pre>
+  <div id="out" aria-live="polite"></div>
+  <form id="form">
+    <label for="cmd" class="hi">visitor@jovanny:~$</label>
+    <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
+  </form>
+</main>
+<script>
+/* ===== EDIT YOUR CONTENT HERE ===== */
+const SITE = {
+  about: [
+    "Hi, I'm Jovanny Silva Velasquez.",
+    "B.S. Software Engineering, College of Charleston (Honors College).",
+    "Minors in Music and Spanish. Expected graduation: May 2028.",
+    "Based in Charleston, SC."
+  ],
+  skills: ["Java", "Python", "JavaScript / TypeScript", "HTML", "CSS"],
+  technologies: ["GitHub", "Vue", "Node.js", "FL Studio", "Ableton"],
+  resume: {
+    education: [
+      "Bachelor of Science in Software Engineering, May 2028",
+      "Minors in Music and Spanish",
+      "College of Charleston, School of Engineering, Computing, and Mathematics",
+      "Charleston, SC",
+      "GPA: 3.65",
+      "Honors: Dean's List (2024 - Present), Honors College"
+    ],
+    skills: [
+      "Programming, frameworks and tools: Java, Python, JavaScript/TypeScript, HTML, CSS, GitHub, Vue, Node.js, FL Studio, Ableton",
+      "Organizations: Spanish as a Heritage Language Distinction Program (SHLD), Cybersecurity Club",
+      "Languages: English, Spanish (heritage speaker), French (proficient)"
+    ]
+  },
+  projects: [
+    {name:"pokemon-showdown (fork)",
+     desc:"My fork of the open source Pokemon Showdown project, used for my software architecture course final assignment. The wiki covers earlier parts.",
+     url:"https://github.com/jovannysv/pokemon-showdown"}
+  ],
+  contact: [{label:"GitHub", url:"https://github.com/jovannysv"}]
+};
+/* ================================== */
+
+const $ = id => document.getElementById(id);
+const term = $("term"), out = $("out"), input = $("cmd");
+
+function print(text="", cls=""){
+  const d = document.createElement("div");
+  d.className = "line " + cls; d.textContent = text; out.appendChild(d); return d;
+}
+function link(prefix, label, url){
+  const d = print(prefix), a = document.createElement("a");
+  a.href = url; a.textContent = label; a.target = "_blank"; a.rel = "noopener";
+  d.appendChild(a);
+}
+function setTheme(t){
+  document.documentElement.dataset.theme = t;
+  try{ localStorage.setItem("theme", t) }catch(e){}
+}
+
+const COMMANDS = {
+  help:["List commands", () => {
+    print("Available commands:");
+    for(const [name,[info]] of Object.entries(COMMANDS)){
+      const d = print("  "), b = document.createElement("button");
+      b.type = "button"; b.textContent = name; b.onclick = () => run(name);
+      d.append(b, " ".repeat(14 - name.length) + "- " + info);
+    }
+  }],
+  about:["Who I am", () => SITE.about.forEach(l => print(l))],
+  resume:["Resume information", () => {
+    print("RESUME INFORMATION", "hi"); print();
+    print("Education", "hi"); SITE.resume.education.forEach(l => print("  " + l)); print();
+    print("Skills", "hi"); SITE.resume.skills.forEach(l => print("  * " + l));
+  }],
+  skills:["My core skills", () => SITE.skills.forEach(s => print("  * " + s))],
+  technologies:["Tools and languages I use", () => SITE.technologies.forEach(s => print("  * " + s))],
+  projects:["Some of my projects", () => SITE.projects.forEach((p,i) => {
+    print(`[${i+1}] ${p.name}`, "hi"); print("    " + p.desc); link("    ", p.url, p.url);
+  })],
+  contact:["How to reach me", () => SITE.contact.forEach(c => link(c.label + ": ", c.url, c.url))],
+  theme:["Switch colors (theme green | blue)", arg => {
+    const next = arg || (document.documentElement.dataset.theme === "blue" ? "green" : "blue");
+    if(!["green","blue"].includes(next)) return print("Usage: theme green | theme blue");
+    setTheme(next); print("Theme set to " + next + ".");
+  }],
+  fullscreen:["Toggle full screen", () => {
+    const fail = () => print("Full screen is blocked here. Try F11.");
+    try{
+      const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      p.catch(fail);
+    }catch(e){ fail() }
+  }],
+  clear:["Clear and return to the main menu", () => { showMenu(); term.scrollTop = 0 }]
+};
+
+function showMenu(){
+  out.textContent = "";
+  print("Welcome to my terminal portfolio!", "hi");
+  print("Type or click a command to begin.", "hi");
+  print();
+  COMMANDS.help[1]();
+}
+
+const history = []; let pos = 0;
+function run(raw){
+  const line = raw.trim();
+  const echo = print("> " + line, "dim");
+  if(line){
+    history.push(line); pos = history.length;
+    const [name, arg] = line.toLowerCase().split(/\s+/);
+    if(Object.hasOwn(COMMANDS, name)) COMMANDS[name][1](arg);
+    else print(`Command not found: ${name}. Type 'help'.`);
+  }
+  if(out.contains(echo)) term.scrollTop = echo.offsetTop - 10;
+  input.focus({preventScroll:true});
+}
+
+$("form").onsubmit = e => { e.preventDefault(); run(input.value); input.value = ""; input.scrollIntoView({block:"nearest"}) };
+input.onkeydown = e => {
+  if(e.key === "ArrowUp" || e.key === "ArrowDown"){
+    e.preventDefault();
+    pos = Math.max(0, Math.min(history.length, pos + (e.key === "ArrowUp" ? -1 : 1)));
+    input.value = history[pos] || "";
+  } else if(e.key === "Tab" && input.value && !e.shiftKey){
+    const m = Object.keys(COMMANDS).filter(c => c.startsWith(input.value.toLowerCase()));
+    if(m.length){ e.preventDefault(); m.length === 1 ? input.value = m[0] : print(m.join("  "), "dim") }
+  }
+};
+term.onclick = e => { if(!e.target.closest("a,button") && !String(getSelection())) input.focus({preventScroll:true}) };
+
+try{ setTheme(localStorage.getItem("theme") || "green") }catch(e){ setTheme("green") }
+showMenu();
+</script>
+</body>
+</html>
